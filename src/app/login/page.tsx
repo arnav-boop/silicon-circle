@@ -50,53 +50,69 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-3 sm:px-4 py-8">
-      <div className="card p-6 sm:p-8 w-full max-w-md">
-        <p className="text-sm text-[var(--muted)] mb-1">{'>'} auth_module</p>
-        <h1 className="text-3xl sm:text-4xl font-bold mb-6 glow">
-          {isLogin ? 'login_' : 'register_'}
+    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-10">
+      <div className="card p-6 sm:p-9 w-full max-w-md">
+        <div className="mb-7">
+        <p className="text-sm font-semibold tracking-[0.14em] uppercase text-[var(--accent)] mb-3">Silicon Circle</p>
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--foreground)]">
+          {isLogin ? 'Welcome back' : 'Make things together'}
         </h1>
+        <p className="mt-2 text-sm leading-6 text-[var(--foreground-dim)]">
+          {isLogin ? 'Pick up where you left off.' : 'Create a space to share projects and find your people.'}
+        </p>
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {!isLogin && (
             <div>
-              <label className="block text-sm sm:text-base mb-1 text-[var(--muted)]">username</label>
+            <label htmlFor="username" className="block text-sm mb-1.5 text-[var(--foreground-dim)]">Username</label>
               <input
+              id="username"
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 className="input text-base"
-                placeholder="username"
+              placeholder="your_name"
+              autoComplete="username"
+              minLength={3}
+              maxLength={24}
+              pattern="[A-Za-z0-9_]+"
+              required
               />
             </div>
           )}
           
           <div>
-            <label className="block text-sm sm:text-base mb-1 text-[var(--muted)]">email</label>
+          <label htmlFor="email" className="block text-sm mb-1.5 text-[var(--foreground-dim)]">Email</label>
             <input
+            id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="input text-base"
-              placeholder="email@domain.com"
+            placeholder="you@example.com"
+            autoComplete="email"
               required
             />
           </div>
           
           <div>
-            <label className="block text-sm sm:text-base mb-1 text-[var(--muted)]">password</label>
+          <label htmlFor="password" className="block text-sm mb-1.5 text-[var(--foreground-dim)]">Password</label>
             <input
+            id="password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="input text-base"
-              placeholder="********"
+            placeholder="At least 8 characters"
+            autoComplete={isLogin ? 'current-password' : 'new-password'}
+            minLength={isLogin ? undefined : 8}
               required
             />
           </div>
 
           {error && (
-            <p className="text-[var(--foreground)] text-base">! {error}</p>
+            <p role="alert" className="text-[var(--accent)] text-sm">{error}</p>
           )}
 
           <button
@@ -109,12 +125,12 @@ export default function LoginPage() {
         </form>
 
         <p className="text-center mt-5 text-sm sm:text-base text-[var(--muted)]">
-          {isLogin ? "no account? " : "has account? "}
+          {isLogin ? "New here? " : "Already have an account? "}
           <button
             onClick={() => setIsLogin(!isLogin)}
             className="link font-bold ml-1"
           >
-            {isLogin ? 'register' : 'login'}
+            {isLogin ? 'Create an account' : 'Sign in'}
           </button>
         </p>
       </div>

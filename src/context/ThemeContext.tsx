@@ -12,14 +12,14 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(defaultTheme)
-
-  useEffect(() => {
-    const stored = localStorage.getItem('silicon-circle-theme') as Theme
-    if (stored && themes[stored]) {
-      setThemeState(stored)
+  const [theme, setThemeState] = useState<Theme>(() => {
+    if (typeof window === 'undefined') return defaultTheme
+    const stored = localStorage.getItem('silicon-circle-theme') as Theme | null
+    if (stored && stored in themes) {
+      return stored
     }
-  }, [])
+    return defaultTheme
+  })
 
   useEffect(() => {
     const config = themes[theme]

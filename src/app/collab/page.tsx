@@ -1,9 +1,9 @@
 'use client'
 
-import { Idea } from '@/lib/types'
-import { useState, useEffect, useRef } from 'react'
+import { Idea, mockIdeas } from '@/lib/types'
+import { useState, useEffect } from 'react'
 import { useAuth } from '@/context/AuthContext'
-import { createClient } from '@/lib/supabase'
+import { createClient, isPlaceholderConfig } from '@/lib/supabase'
 import Link from 'next/link'
 
 interface IdeaForm {
@@ -13,12 +13,19 @@ interface IdeaForm {
   solution: string
 }
 
+interface CollabIdea extends Idea {
+  author?: Idea['author']
+  commentCount: number
+}
+
 export default function CollabPage() {
   const { user } = useAuth()
   const supabase = createClient()
-  const [ideas, setIdeas] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [visible, setVisible] = useState(false)
+  const [ideas, setIdeas] = useState<CollabIdea[]>(
+    isPlaceholderConfig ? mockIdeas.map((idea) => ({ ...idea, commentCount: 0 })) : []
+  )
+  const [loading, setLoading] = useState(!isPlaceholderConfig)
+  const [visible, setVisible] = useState(isPlaceholderConfig)
   const [showModal, setShowModal] = useState(false)
   const [form, setForm] = useState<IdeaForm>({ title: '', description: '', problem: '', solution: '' })
 
@@ -33,7 +40,7 @@ export default function CollabPage() {
       console.error('Error fetching ideas:', error.message)
     } else if (data) {
       // Fetch comment counts for each idea
-      const list = await Promise.all(data.map(async (idea: any) => {
+      const list = await Promise.all(data.map(async (idea: Idea) => {
         const { count } = await supabase
           .from('idea_comments')
           .select('*', { count: 'exact', head: true })
@@ -50,7 +57,36 @@ export default function CollabPage() {
   }
 
   useEffect(() => {
-    fetchIdeas()
+    if (isPlaceholderConfig) {
+      const raf = requestAnimationFrame(() => setVisible(true))
+      return () => cancelAnimationFrame(raf)
+    }
+
+    const active = true
+    const loadIdeas = async () => {
+      setLoading(true)
+      const { data, error } = await supabase
+        .from('ideas')
+        .select('*, author:profiles(username)')
+        .order('created_at', { ascending: false })
+
+      if (!active) return
+      if (error) {
+        console.error('Error fetching ideas:', error.message)
+        setIdeas(mockIdeas.map((idea) => ({ ...idea, commentCount: 0 })))
+      } else if (data) {
+        const list = await Promise.all(data.map(async (idea: Idea) => {
+          const { count } = await supabase
+            .from('idea_comments')
+            .select('*', { count: 'exact', head: true })
+            .eq('idea_id', idea.id)
+          return { ...idea, commentCount: count || 0 }
+        }))
+        if (active) setIdeas(list)
+      }
+      if (active) setLoading(false)
+    }
+    void loadIdeas()
     const raf = requestAnimationFrame(() => {
       setVisible(true)
     })
