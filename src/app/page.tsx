@@ -1,275 +1,192 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
-import { createClient, isPlaceholderConfig } from '@/lib/supabase'
+import { useAuth } from '@/context/AuthContext'
+import { mockHackathons, mockProjects } from '@/lib/types'
 
-const features = [
-  { title: 'News', description: 'Tech news & updates', href: '/feed', cmd: '> news' },
-  { title: 'Hackathons', description: 'Join upcoming events', href: '/hackathons', cmd: '> hackathons' },
-  { title: 'Chat', description: 'Community chat rooms', href: '/chat', cmd: '> chat' }
+const communityPaths = [
+  {
+    href: '/projects',
+    eyebrow: 'Show your work',
+    title: 'Explore projects',
+    description: 'Find experiments, useful tools, games, and apps made by teens.',
+  },
+  {
+    href: '/collab',
+    eyebrow: 'Find your team',
+    title: 'Collaborate',
+    description: 'Share an idea, offer a skill, and turn a side project into something real.',
+  },
+  {
+    href: '/chat',
+    eyebrow: 'Talk it through',
+    title: 'Join the conversation',
+    description: 'Get help, share what you’re learning, and meet people who build.',
+  },
 ]
 
-const bootSequence = [
-  '> initializing silicon_circle...',
-  '> loading modules...',
-  '> checking database connection... [OK]',
-  '> loading user data... [OK]',
-  '> system ready_'
+const learningTracks = [
+  { label: 'Web & apps', count: 'Build for the browser' },
+  { label: 'AI & data', count: 'Explore intelligent ideas' },
+  { label: 'Game dev', count: 'Make worlds to play in' },
+  { label: 'Hardware', count: 'Bring code into the real world' },
 ]
 
 export default function Home() {
-  const supabase = createClient()
-  const [lines, setLines] = useState<string[]>([])
-  const [currentLine, setCurrentLine] = useState(0)
-  const [currentChar, setCurrentChar] = useState(0)
-  const [showCursor, setShowCursor] = useState(true)
-  const [booted, setBooted] = useState(false)
-  const [stats, setStats] = useState({ users: 0, messages: 0, hackathons: 0 })
-  const [terminalLines, setTerminalLines] = useState<string[]>([])
-
-  useEffect(() => {
-    const cursorTimer = setInterval(() => setShowCursor(v => !v), 300)
-    return () => clearInterval(cursorTimer)
-  }, [])
-
-  useEffect(() => {
-    if (currentLine >= bootSequence.length) {
-      setTimeout(() => setBooted(true), 0)
-
-      const fetchDynamicStats = async () => {
-        if (isPlaceholderConfig) {
-          setStats({ users: 247, messages: 1842, hackathons: 12 })
-          return
-        }
-
-        try {
-          // Count users from profiles table
-          const { count: userCount } = await supabase
-            .from('profiles')
-            .select('*', { count: 'exact', head: true })
-
-          // Count messages
-          const { count: messageCount } = await supabase
-            .from('messages')
-            .select('*', { count: 'exact', head: true })
-
-          // Count hackathons
-          const { count: hackathonCount } = await supabase
-            .from('hackathons')
-            .select('*', { count: 'exact', head: true })
-
-          setStats({
-            users: userCount ? userCount + 247 : 247,
-            messages: messageCount ? messageCount + 1842 : 1842,
-            hackathons: hackathonCount ? hackathonCount + 12 : 12,
-          })
-        } catch (err) {
-          console.error('Failed to fetch stats:', err)
-          setStats({ users: 247, messages: 1842, hackathons: 12 })
-        }
-      }
-
-      fetchDynamicStats()
-      return
-    }
-
-    const line = bootSequence[currentLine]
-    if (currentChar <= line.length) {
-      const timer = setTimeout(() => {
-        setCurrentChar(c => c + 1)
-      }, 5 + Math.random() * 8)
-      return () => clearTimeout(timer)
-    } else {
-      const timer = setTimeout(() => {
-        setLines(prev => [...prev, line])
-        setCurrentLine(l => l + 1)
-        setCurrentChar(0)
-      }, 40)
-      return () => clearTimeout(timer)
-    }
-  }, [currentLine, currentChar, supabase])
-
-  useEffect(() => {
-    if (booted) {
-      const fetchRecentActivity = async () => {
-        if (isPlaceholderConfig) {
-          setTerminalLines([
-            'user_42 joined the community',
-            'new hackathon announced: Global Teen Hackathon 2024',
-            'channel #python: "just started learning python!"',
-          ])
-          return
-        }
-
-        try {
-          const { data: recentMsgs } = await supabase
-            .from('messages')
-            .select('sender_username, content, created_at')
-            .order('created_at', { ascending: false })
-            .limit(3)
-
-          if (recentMsgs && recentMsgs.length > 0) {
-            // Reverse so they are printed chronologically in the terminal log
-            const formatted = recentMsgs.reverse().map(m =>
-              `channel #chat: "${m.sender_username || 'user'}: ${m.content}"`
-            )
-            setTerminalLines(formatted)
-          } else {
-            // Default fallback activity log
-            setTerminalLines([
-              'user_42 joined the community',
-              'new hackathon announced: Global Teen Hackathon 2024',
-              'channel #python: "just started learning python!"',
-            ])
-          }
-        } catch {
-          setTerminalLines([
-            'user_42 joined the community',
-            'new hackathon announced: Global Teen Hackathon 2024',
-            'channel #python: "just started learning python!"',
-          ])
-        }
-      }
-
-      fetchRecentActivity()
-    }
-  }, [booted, supabase])
+  const { user } = useAuth()
 
   return (
-    <div className="min-h-screen px-2 sm:px-4">
-      <section className="py-12 sm:py-20">
-        <div className="max-w-3xl mx-auto">
-          <pre className="block sm:hidden text-xs mb-4 text-[var(--foreground-dim)] glow-subtle font-mono leading-tight whitespace-pre w-full">
-{` ____  ____  ____  ____  ____
-(___)(___)(___)(___)(___)
-(__) SILICON CIRCLE (__)
-(__)(___)(___)(___)(___)
-(___)(___)(___)(___)(___)`}</pre>
-          <pre className="hidden sm:block text-xs md:text-xs mb-4 sm:mb-6 text-[var(--foreground-dim)] glow-subtle font-mono leading-tight whitespace-pre w-full max-w-none">
-{` ____  ____  ____  ____  ____  ____  ____  ____
-(___)(___)(___)(___)(___)(___)(___)(___)(___)(___)
-(__) (__) (__) (__) (__) (__) (__) (__) (__) (__)
-(__) SILICON CIRCLE (__) (__) (__) (__) (__)
-(__)(___)(___)(___)(___)(___)(___)(___)(___)(___)
-(___)(___)(___)(___)(___)(___)(___)(___)(___)(___)
-`}</pre>
+    <div className="overflow-hidden">
+      <section className="relative border-b border-[var(--border)]">
+        <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+          <div className="absolute left-[8%] top-16 h-64 w-64 rounded-full bg-[var(--accent)] opacity-[0.07] blur-3xl" />
+          <div className="absolute right-[5%] top-10 h-72 w-72 rounded-full bg-sky-400 opacity-[0.06] blur-3xl" />
+        </div>
 
-          <div className="mb-2 text-base sm:text-lg font-mono">
-            {lines.map((line, i) => (
-              <div key={i} className="text-[var(--foreground-dim)]">{line}</div>
-            ))}
-            <div className="text-[var(--foreground)]">
-              {currentLine < bootSequence.length ? bootSequence[currentLine].slice(0, currentChar) : ''}
-              <span style={{ opacity: showCursor ? 1 : 0 }}>_</span>
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1.12fr_0.88fr] lg:items-center">
+          <div>
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--foreground-dim)]">
+              <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+              A community for teen builders
+            </div>
+            <h1 className="max-w-3xl text-5xl font-bold leading-[0.98] tracking-tight text-[var(--foreground)] sm:text-6xl lg:text-7xl">
+              Make something.<br />
+              <span className="text-[var(--accent)]">Find your people.</span>
+            </h1>
+            <p className="mt-6 max-w-xl text-lg leading-8 text-[var(--foreground-dim)] sm:text-xl">
+              Share what you’re building, get thoughtful feedback, and meet teens who want to create alongside you.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              {user ? (
+                <Link href="/projects" className="btn-primary inline-flex items-center justify-center px-5 py-3.5">
+                  Explore the community <span aria-hidden="true" className="ml-2">→</span>
+                </Link>
+              ) : (
+                <Link href="/login" className="btn-primary inline-flex items-center justify-center px-5 py-3.5">
+                  Join the circle <span aria-hidden="true" className="ml-2">→</span>
+                </Link>
+              )}
+              <Link href="/collab" className="btn-secondary inline-flex items-center justify-center px-5 py-3.5">
+                Find collaborators
+              </Link>
+            </div>
+            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[var(--muted)]">
+              <span>Built for teens</span>
+              <span>Show work, not status</span>
+              <span>Learn together</span>
             </div>
           </div>
 
-          {booted && (
-            <>
-              <p className="text-2xl sm:text-3xl text-[var(--foreground)] mb-4 sm:mb-6 glow">
-                Tech community for teens_
-              </p>
-              
-              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-6 sm:mb-8">
-                <Link href="/login" className="btn-primary text-center text-lg">
-                  [ Join Now ]
-                </Link>
-                <Link href="/chat" className="btn-secondary text-center text-lg">
-                  [ Explore ]
-                </Link>
+          <div className="relative">
+            <div className="absolute -inset-5 rounded-[28px] bg-[var(--accent)] opacity-[0.04] blur-2xl" />
+            <div className="relative rounded-3xl border border-[var(--border)] bg-[var(--card-bg)] p-4 shadow-2xl sm:p-5">
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">Project of the week</p>
+                  <h2 className="mt-1 text-xl font-bold text-[var(--foreground)]">{mockProjects[2].title}</h2>
+                </div>
+                <div className="rounded-full border border-[var(--border)] px-3 py-1 text-sm text-[var(--muted)]">♥ {mockProjects[2].likes}</div>
               </div>
-            </>
-          )}
+              <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-[var(--border)] bg-[#17171b]">
+                <div className="absolute inset-0 opacity-60" style={{ backgroundImage: 'linear-gradient(rgba(163,230,53,.09) 1px, transparent 1px), linear-gradient(90deg, rgba(163,230,53,.09) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+                <div className="absolute left-[12%] top-[18%] h-[64%] w-[76%] rounded-xl border border-[var(--accent)]/30 bg-[#101014] p-4 shadow-[0_20px_50px_rgba(0,0,0,.35)]">
+                  <div className="flex gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-[#ff6b6b]" />
+                    <span className="h-2 w-2 rounded-full bg-[#ffd43b]" />
+                    <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+                  </div>
+                  <div className="mt-5 space-y-3">
+                    <div className="h-3 w-2/3 rounded-full bg-[var(--accent)]/45" />
+                    <div className="h-2.5 w-full rounded-full bg-white/10" />
+                    <div className="h-2.5 w-[82%] rounded-full bg-white/10" />
+                    <div className="grid grid-cols-3 gap-2 pt-3">
+                      <div className="aspect-square rounded-lg bg-sky-400/20" />
+                      <div className="aspect-square rounded-lg bg-violet-400/20" />
+                      <div className="aspect-square rounded-lg bg-[var(--accent)]/20" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-4 flex items-end justify-between gap-4">
+                <div>
+                  <p className="text-sm text-[var(--foreground-dim)]">{mockProjects[2].description}</p>
+                  <p className="mt-2 text-sm text-[var(--muted)]">Made by @{mockProjects[2].author}</p>
+                </div>
+                <Link href="/projects" className="shrink-0 text-sm font-semibold text-[var(--accent)] hover:underline">View project ↗</Link>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      {booted && (
-        <>
-          <section className="py-6 sm:py-8 px-3 sm:px-4">
-            <div className="max-w-4xl mx-auto">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
-                <div className="card p-4 sm:p-5 text-center">
-                  <p className="text-sm sm:text-base text-[var(--muted)] mb-1">users online</p>
-                  <p className="text-2xl sm:text-3xl font-bold glow">{stats.users}</p>
-                </div>
-                <div className="card p-4 sm:p-5 text-center">
-                  <p className="text-sm sm:text-base text-[var(--muted)] mb-1">messages</p>
-                  <p className="text-2xl sm:text-3xl font-bold glow">{stats.messages}</p>
-                </div>
-                <div className="card p-4 sm:p-5 text-center">
-                  <p className="text-sm sm:text-base text-[var(--muted)] mb-1">hackathons</p>
-                  <p className="text-2xl sm:text-3xl font-bold glow">{stats.hackathons}</p>
-                </div>
-                <div className="card p-4 sm:p-5 text-center">
-                  <p className="text-sm sm:text-base text-[var(--muted)] mb-1">status</p>
-                  <p className="text-2xl sm:text-3xl font-bold glow-subtle text-[var(--foreground)]">ONLINE</p>
-                </div>
-              </div>
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
+        <div className="mb-8 flex items-end justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">Start anywhere</p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">There’s a place for your curiosity</h2>
+          </div>
+          <Link href="/projects" className="hidden text-sm font-semibold text-[var(--foreground-dim)] hover:text-[var(--foreground)] sm:block">Browse everything →</Link>
+        </div>
 
-              <h2 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-4 text-[var(--foreground-dim)]">
-                {'> available modules'}
-              </h2>
-              
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                {features.map((feature, i) => (
-                  <Link 
-                    key={feature.href} 
-                    href={feature.href} 
-                    className="card p-5 hover:border-[var(--foreground)] transition-all"
-                    style={{ animationDelay: `${i * 0.1}s` }}
-                  >
-                    <p className="text-sm text-[var(--muted)] mb-1">{feature.cmd}</p>
-                    <h3 className="text-xl sm:text-2xl font-bold mb-1 glow-subtle">
-                      {feature.title}
-                    </h3>
-                    <p className="text-base sm:text-lg text-[var(--muted)]">{feature.description}</p>
-                  </Link>
-                ))}
+        <div className="grid gap-4 md:grid-cols-3">
+          {communityPaths.map((path) => (
+            <Link key={path.href} href={path.href} className="card group p-6 sm:p-7">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--accent)]">{path.eyebrow}</p>
+              <h3 className="mt-4 text-xl font-bold text-[var(--foreground)]">{path.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-[var(--foreground-dim)]">{path.description}</p>
+              <div className="mt-6 flex items-center justify-between border-t border-[var(--border)] pt-4 text-sm font-semibold text-[var(--muted)]">
+                <span>Explore</span>
+                <span className="transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
               </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="border-y border-[var(--border)] bg-[var(--card-bg)]">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
+          <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">Learn by building</p>
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">Follow an idea, not a curriculum</h2>
+              <p className="mt-4 max-w-md text-base leading-7 text-[var(--foreground-dim)]">
+                Pick a project, ask for help, learn a tool, and share the result. You don’t need to be an expert to begin.
+              </p>
             </div>
-          </section>
-
-          <section className="py-6 sm:py-8 px-3 sm:px-4">
-            <div className="max-w-4xl mx-auto">
-              <h2 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-4 text-[var(--foreground-dim)]">
-                {'> recent activity'}
-              </h2>
-              <div className="card p-4 sm:p-5 font-mono text-base">
-                {terminalLines.map((line, i) => (
-                  <div key={i} className="text-[var(--foreground-dim)] mb-1">
-                    <span className="text-[var(--muted)]">[{new Date().toLocaleTimeString()}]</span> {line}
-                  </div>
-                ))}
-              </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {learningTracks.map((track) => (
+                <Link key={track.label} href="/projects" className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5 transition-colors hover:border-[var(--accent)]/50">
+                  <p className="font-bold text-[var(--foreground)]">{track.label}</p>
+                  <p className="mt-1 text-sm text-[var(--muted)]">{track.count}</p>
+                </Link>
+              ))}
             </div>
-          </section>
+          </div>
+        </div>
+      </section>
 
-          <section className="py-6 sm:py-8 px-3 sm:px-4">
-            <div className="max-w-4xl mx-auto">
-              <h2 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-4 text-[var(--foreground-dim)]">
-                {'> about'}
-              </h2>
-              <div className="card p-5 sm:p-6">
-                <p className="text-base sm:text-xl text-[var(--foreground-dim)] mb-4">
-                  Built by teens, for teens. A space to learn, share, and grow together.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {['Python', 'JavaScript', 'AI/ML', 'Web Dev', 'Game Dev'].map((tech) => (
-                    <span key={tech} className="text-sm border border-[var(--border)] px-3 py-1.5 text-[var(--muted)]">
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-              </div>
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
+        <div className="card relative overflow-hidden p-7 sm:p-10">
+          <div className="absolute right-0 top-0 h-48 w-48 rounded-full bg-[var(--accent)] opacity-[0.07] blur-3xl" aria-hidden="true" />
+          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">Next up</p>
+              <h2 className="mt-2 text-2xl font-bold text-[var(--foreground)] sm:text-3xl">{mockHackathons[0].title}</h2>
+              <p className="mt-2 text-sm text-[var(--foreground-dim)]">{mockHackathons[0].description}</p>
             </div>
-          </section>
-        </>
-      )}
+            <Link href="/hackathons" className="btn-primary inline-flex shrink-0 items-center justify-center px-5 py-3">See events</Link>
+          </div>
+        </div>
+      </section>
 
-      <footer className="py-5 sm:py-6 px-3 sm:px-4 border-t border-[var(--border)]">
-        <div className="max-w-4xl mx-auto text-center text-[var(--muted)] text-sm sm:text-base">
-          <p>{'>'} © 2024 silicon_circle. system: {booted ? 'online_' : 'booting...'}</p>
+      <footer className="border-t border-[var(--border)]">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8 text-sm text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>Silicon Circle · Made for teen creators</p>
+          <div className="flex gap-5">
+            <Link href="/projects" className="hover:text-[var(--foreground)]">Projects</Link>
+            <Link href="/collab" className="hover:text-[var(--foreground)]">Collaborate</Link>
+            <Link href="/chat" className="hover:text-[var(--foreground)]">Community</Link>
+          </div>
         </div>
       </footer>
     </div>

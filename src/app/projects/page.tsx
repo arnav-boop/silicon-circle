@@ -1,9 +1,10 @@
 'use client'
 
-import { Project } from '@/lib/types'
-import { useState, useRef, useEffect } from 'react'
+import { Project, mockProjects } from '@/lib/types'
+import { useState, useEffect } from 'react'
 import { useAuth } from '@/context/AuthContext'
-import { createClient } from '@/lib/supabase'
+import { createClient, isPlaceholderConfig } from '@/lib/supabase'
+import Link from 'next/link'
 
 interface ProjectForm {
   title: string
@@ -15,15 +16,25 @@ interface ProjectForm {
 export default function ProjectsPage() {
   const { user, username } = useAuth()
   const supabase = createClient()
-  const [projects, setProjects] = useState<Project[]>([])
-  const [loading, setLoading] = useState(true)
+  const [projects, setProjects] = useState<Project[]>(isPlaceholderConfig ? mockProjects : [])
+  const [loading, setLoading] = useState(!isPlaceholderConfig)
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [showModal, setShowModal] = useState(false)
+  const [isSampleGallery, setIsSampleGallery] = useState(isPlaceholderConfig)
+  const [errorMessage, setErrorMessage] = useState('')
   const [form, setForm] = useState<ProjectForm>({ title: '', description: '', tech: '', url: '' })
 
   const fetchProjects = async () => {
     setLoading(true)
+    setErrorMessage('')
+    if (isPlaceholderConfig) {
+      setProjects(mockProjects)
+      setIsSampleGallery(true)
+      setLoading(false)
+      return
+    }
+
     const { data, error } = await supabase
       .from('projects')
       .select('*')
@@ -31,27 +42,66 @@ export default function ProjectsPage() {
     
     if (error) {
       console.error('Fetch projects error:', error.message)
+      setProjects(mockProjects)
+      setIsSampleGallery(true)
+      setErrorMessage('Showing sample projects because the project gallery is temporarily unavailable.')
     } else if (data) {
-      setProjects(data as Project[])
+      setProjects(data.length ? data as Project[] : mockProjects)
+      setIsSampleGallery(data.length === 0)
     }
     setLoading(false)
   }
 
   useEffect(() => {
-    fetchProjects()
+    if (isPlaceholderConfig) return
+
+    let active = true
+    const loadProjects = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('projects')
+          .select('*')
+          .order('created_at', { ascending: false })
+
+        if (!active) return
+        if (error) {
+          console.error('Fetch projects error:', error.message)
+          setProjects(mockProjects)
+          setIsSampleGallery(true)
+          setErrorMessage('Showing sample projects because the project gallery is temporarily unavailable.')
+        } else if (data) {
+          setProjects(data.length ? data as Project[] : mockProjects)
+          setIsSampleGallery(data.length === 0)
+        }
+      } catch (error) {
+        if (!active) return
+        console.error('Fetch projects error:', error)
+        setProjects(mockProjects)
+        setIsSampleGallery(true)
+        setErrorMessage('Showing sample projects because the project gallery is temporarily unavailable.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    void loadProjects()
+    return () => { active = false }
   }, [])
 
-  const allTech = Array.from(new Set(projects.flatMap(p => p.tech || [])))
+  const allTech = Array.from(new Set(projects.flatMap(p => p.tech || []))).sort()
   
   const filteredProjects = projects.filter(p => {
     const techMatch = filter === 'all' || (p.tech && p.tech.includes(filter))
     const searchMatch = !search || 
       p.title.toLowerCase().includes(search.toLowerCase()) || 
-      p.description.toLowerCase().includes(search.toLowerCase())
+      p.description.toLowerCase().includes(search.toLowerCase()) ||
+      p.author.toLowerCase().includes(search.toLowerCase()) ||
+      (p.tech || []).some(tech => tech.toLowerCase().includes(search.toLowerCase()))
     return techMatch && searchMatch
   })
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
     if (!form.title.trim() || !form.description.trim()) return
 
     const techArray = form.tech
@@ -71,7 +121,7 @@ export default function ProjectsPage() {
     })
 
     if (error) {
-      alert('Error creating project: ' + error.message)
+      setErrorMessage(`Couldn't share your project: ${error.message}`)
     } else {
       setForm({ title: '', description: '', tech: '', url: '' })
       setShowModal(false)
@@ -80,28 +130,39 @@ export default function ProjectsPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-3 sm:px-4 py-6 sm:py-8">
-      <div className="mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+      <div className="mb-8 sm:mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
         <div>
-          <p className="text-sm text-[var(--muted)] mb-1">{'>'} projects_module</p>
-          <h1 className="text-3xl sm:text-4xl font-bold glow">Projects_</h1>
-          <p className="text-base sm:text-lg text-[var(--foreground-dim)] mt-2">Built by the community</p>
+          <p className="text-sm font-semibold tracking-[0.16em] uppercase text-[var(--accent)] mb-3">Made by the community</p>
+          <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-[var(--foreground)]">Projects</h1>
+          <p className="text-base sm:text-lg text-[var(--foreground-dim)] mt-3 max-w-xl">Small experiments, big ideas, and everything in between. Find your next favorite thing—or your next teammate.</p>
         </div>
         {user && (
-          <button onClick={() => setShowModal(true)} className="btn-primary text-base py-2.5 px-5 self-start sm:self-auto">
-            [+ add project]
+          <button onClick={() => setShowModal(true)} className="btn-primary text-base py-3 px-5 self-start sm:self-auto">
+            Share a project <span aria-hidden="true">↗</span>
           </button>
         )}
       </div>
 
-      <div className="mb-4 sm:mb-6">
+      {isSampleGallery && (
+        <div className="mb-6 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] px-4 py-3 text-sm text-[var(--foreground-dim)]">
+          {errorMessage || 'A little inspiration to get you started — these are sample projects.'}
+        </div>
+      )}
+      {!isSampleGallery && errorMessage && (
+        <p role="alert" className="mb-5 text-sm text-[var(--accent)]">{errorMessage}</p>
+      )}
+
+      <div className="mb-5 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search projects..."
-          className="input w-full max-w-sm text-base"
+          placeholder="Search projects, people, or tools..."
+          aria-label="Search projects, people, or tools"
+          className="input w-full sm:max-w-md text-base"
         />
+        <span className="text-sm text-[var(--muted)]">{filteredProjects.length} {filteredProjects.length === 1 ? 'project' : 'projects'}</span>
       </div>
 
       {loading ? (
@@ -113,34 +174,44 @@ export default function ProjectsPage() {
           <div className="mb-4 sm:mb-6 flex flex-wrap gap-2">
             <button
               onClick={() => setFilter('all')}
-              className={`text-base py-2 px-4 border ${filter === 'all' ? 'btn-primary' : 'btn-secondary'}`}
+              className={`rounded-full text-sm py-2 px-4 border ${filter === 'all' ? 'btn-primary' : 'btn-secondary'}`}
             >
-              [all]
+              All projects
             </button>
             {allTech.map(tech => (
               <button
                 key={tech}
                 onClick={() => setFilter(tech)}
-                className={`text-base py-2 px-4 border ${filter === tech ? 'btn-primary' : 'btn-secondary'}`}
+                className={`rounded-full text-sm py-2 px-4 border ${filter === tech ? 'btn-primary' : 'btn-secondary'}`}
               >
-                [{tech}]
+                {tech}
               </button>
             ))}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {filteredProjects.length === 0 ? (
+            <div className="card py-14 px-6 text-center">
+              <p className="text-lg font-semibold text-[var(--foreground)]">No projects found</p>
+              <p className="mt-2 text-sm text-[var(--muted)]">Try another search or clear the current filter.</p>
+              <button onClick={() => { setSearch(''); setFilter('all') }} className="btn-secondary mt-5 px-4 py-2 text-sm">Clear filters</button>
+            </div>
+          ) : <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredProjects.map((project) => (
-              <article key={project.id} className="card p-5 sm:p-6 flex flex-col justify-between">
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-bold mb-2 glow-subtle">
+              <article key={project.id} className="card p-5 sm:p-6 flex min-h-64 flex-col justify-between">
+                <div className="mb-5">
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <span className="rounded-full bg-[var(--accent)]/10 px-3 py-1 text-xs font-semibold text-[var(--accent)]">{project.tech?.[0] || 'Community project'}</span>
+                    <span className="text-sm text-[var(--muted)]">♥ {project.likes || 0}</span>
+                  </div>
+                  <h2 className="text-xl font-bold mb-2 text-[var(--foreground)]">
                     {project.title}
                   </h2>
-                  <p className="text-base sm:text-lg text-[var(--foreground-dim)] mb-3 sm:mb-4">{project.description}</p>
+                  <p className="text-sm leading-6 text-[var(--foreground-dim)]">{project.description}</p>
                   
                   {project.tech && project.tech.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mb-3 sm:mb-4">
+                    <div className="flex flex-wrap gap-2 mt-4">
                       {project.tech.map(tech => (
-                        <span key={tech} className="text-sm border border-[var(--border)] px-2.5 py-1 text-[var(--muted)]">
+                        <span key={tech} className="rounded-md border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--muted)]">
                           {tech}
                         </span>
                       ))}
@@ -149,93 +220,115 @@ export default function ProjectsPage() {
                 </div>
                 
                 <div>
-                  <div className="flex items-center justify-between text-sm text-[var(--muted)] pt-3 border-t border-[var(--border)]">
-                    <span>by @{project.author}</span>
-                    <span>♥ {project.likes || 0}</span>
-                  </div>
-
-                  {project.url && (
-                    <div className="mt-3 flex justify-end">
+                  <div className="flex items-center justify-between text-sm text-[var(--muted)] pt-4 border-t border-[var(--border)]">
+                    <span>Made by <strong className="font-medium text-[var(--foreground-dim)]">@{project.author}</strong></span>
+                    {project.url && (
                       <a 
                         href={project.url} 
                         target="_blank" 
                         rel="noopener noreferrer" 
-                        className="text-sm text-[var(--accent)] hover:underline"
+                        className="font-semibold text-[var(--accent)] hover:underline"
                       >
-                        [visit site ↗]
+                        Visit ↗
                       </a>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               </article>
             ))}
-          </div>
+          </div>}
         </>
       )}
 
+      {!user && (
+        <div className="card mt-8 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div>
+            <h2 className="text-lg font-semibold text-[var(--foreground)]">Your project belongs here.</h2>
+            <p className="mt-1 text-sm text-[var(--foreground-dim)]">Join the circle to share what you’re making and meet people to build with.</p>
+          </div>
+          <Link href="/login" className="btn-primary inline-flex items-center justify-center gap-2 px-5 py-3 text-sm">Join the community <span aria-hidden="true">→</span></Link>
+        </div>
+      )}
+
       {showModal && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-          <div className="card p-6 sm:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl sm:text-2xl font-bold glow">Upload Project_</h2>
-              <button onClick={() => setShowModal(false)} className="text-[var(--muted)] hover:text-[var(--foreground-dim)] text-xl">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setShowModal(false)
+        }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="share-project-title" className="card p-6 sm:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="flex items-center justify-between mb-5">
+                <div>
+                  <p className="text-xs font-semibold tracking-[0.14em] uppercase text-[var(--accent)]">Show us what you’re making</p>
+                  <h2 id="share-project-title" className="text-2xl font-bold text-[var(--foreground)] mt-1">Share a project</h2>
+                </div>
+              <button type="button" aria-label="Close dialog" onClick={() => setShowModal(false)} className="text-[var(--muted)] hover:text-[var(--foreground)] text-xl">
                 ✕
               </button>
             </div>
 
-            <div className="space-y-4">
               <div>
-                <p className="text-sm text-[var(--muted)] mb-1">Title</p>
+                <label htmlFor="project-title" className="block text-sm text-[var(--foreground-dim)] mb-1">Project name</label>
                 <input
+                  id="project-title"
                   type="text"
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  placeholder="My awesome app..."
+                  placeholder="What are you building?"
                   className="input w-full"
+                  maxLength={80}
+                  required
                 />
               </div>
 
               <div>
-                <p className="text-sm text-[var(--muted)] mb-1">Description</p>
+                <label htmlFor="project-description" className="block text-sm text-[var(--foreground-dim)] mb-1">What does it do?</label>
                 <textarea
+                  id="project-description"
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="What does it do?"
+                  placeholder="Tell people what makes it fun or useful."
                   className="input w-full h-24 resize-none"
+                  maxLength={500}
+                  required
                 />
               </div>
 
               <div>
-                <p className="text-sm text-[var(--muted)] mb-1">Tech Stack (comma separated)</p>
+                <label htmlFor="project-tech" className="block text-sm text-[var(--foreground-dim)] mb-1">Tools and technologies</label>
                 <input
+                  id="project-tech"
                   type="text"
                   value={form.tech}
                   onChange={(e) => setForm({ ...form, tech: e.target.value })}
-                  placeholder="React, Next.js, CSS..."
+                  placeholder="Python, Figma, Arduino..."
                   className="input w-full"
+                  maxLength={120}
                 />
               </div>
 
               <div>
-                <p className="text-sm text-[var(--muted)] mb-1">URL (optional)</p>
+                <label htmlFor="project-url" className="block text-sm text-[var(--foreground-dim)] mb-1">Project link <span className="text-[var(--muted)]">(optional)</span></label>
                 <input
+                  id="project-url"
                   type="url"
                   value={form.url}
                   onChange={(e) => setForm({ ...form, url: e.target.value })}
-                  placeholder="https://..."
+                  placeholder="https://your-project.com"
                   className="input w-full"
                 />
               </div>
 
-              <div className="flex gap-2 pt-4">
-                <button onClick={handleSubmit} className="btn-primary flex-1">
-                  [upload project]
+              {errorMessage && <p role="alert" className="text-sm text-[var(--accent)]">{errorMessage}</p>}
+
+              <div className="flex gap-3 pt-2">
+                <button type="submit" className="btn-primary flex-1">
+                  Share project
                 </button>
-                <button onClick={() => setShowModal(false)} className="btn-secondary px-4">
-                  [cancel]
+                <button type="button" onClick={() => setShowModal(false)} className="btn-secondary px-4">
+                  Cancel
                 </button>
               </div>
-            </div>
+            </form>
           </div>
         </div>
       )}

@@ -81,13 +81,13 @@ export const themes: Record<Theme, ThemeConfig> = {
     id: '2020s',
     name: 'Modern Dark',
     colors: {
-      background: '#0a0a0a',
-      foreground: '#ffffff',
-      foregroundDim: '#a1a1a6',
-      cardBg: '#1c1c1e',
-      border: '#38383a',
-      muted: '#636366',
-      accent: '#30d158',
+      background: '#09090b',
+      foreground: '#f4f4f5',
+      foregroundDim: '#a1a1aa',
+      cardBg: '#111114',
+      border: '#27272a',
+      muted: '#71717a',
+      accent: '#a3e635',
     },
     font: '-apple-system, BlinkMacSystemFont, sans-serif',
     cssClass: 'theme-2020s',
@@ -109,4 +109,4 @@ export const themes: Record<Theme, ThemeConfig> = {
   },
 }
 
-export const defaultTheme: Theme = '80s'
+export const defaultTheme: Theme = '2020s'

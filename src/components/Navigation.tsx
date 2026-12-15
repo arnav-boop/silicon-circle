@@ -8,12 +8,10 @@ import { useState } from 'react'
 
 const navLinks = [
   { href: '/', label: 'Home' },
-  { href: '/feed', label: 'News' },
-  { href: '/hackathons', label: 'Hacks' },
-  { href: '/projects', label: 'Projects' },
-  { href: '/collab', label: 'Collab' },
-  { href: '/friends', label: 'Friends' },
-  { href: '/chat', label: 'Chat' },
+  { href: '/projects', label: 'Explore' },
+  { href: '/collab', label: 'Collaborate' },
+  { href: '/hackathons', label: 'Events' },
+  { href: '/chat', label: 'Community' },
 ]
 
 export default function Navigation() {
@@ -22,75 +20,82 @@ export default function Navigation() {
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
-    <nav className="border-b border-[var(--border)] bg-[var(--card-bg)] sticky top-0 z-50">
-      <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2 sm:py-3 flex items-center justify-between">
-        <Link href="/" className="text-xl sm:text-2xl font-bold glow">
-          Silicon Circle_
+    <nav className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--background)]/90 backdrop-blur-xl">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-5">
+        <Link href="/" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-[var(--foreground)]">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--accent)] text-sm text-[var(--background)]" aria-hidden="true">sc</span>
+          <span>silicon circle</span>
         </Link>
         
-        <div className="hidden sm:flex items-center gap-4 sm:gap-6">
+        <div className="hidden lg:flex items-center gap-1">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className={`link text-base sm:text-lg ${pathname === link.href ? 'text-[var(--foreground-dim)]' : ''}`}
+              className={`rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${pathname === link.href ? 'bg-[var(--card-bg)] text-[var(--foreground)]' : 'text-[var(--foreground-dim)] hover:bg-[var(--card-bg)] hover:text-[var(--foreground)]'}`}
             >
               {link.label}
             </Link>
           ))}
           
+          <span className="mx-2 h-5 w-px bg-[var(--border)]" />
           <ThemeSelector />
           
           {user ? (
             <div className="flex items-center gap-3 sm:gap-4">
-              <Link href="/profile" className="link text-base">
-                Profile
+              <Link href="/profile" className="rounded-full px-3.5 py-2 text-sm font-medium text-[var(--foreground-dim)] hover:bg-[var(--card-bg)] hover:text-[var(--foreground)]">
+                @{user.user_metadata.username || user.email?.split('@')[0] || 'profile'}
               </Link>
-              <button onClick={() => signOut()} className="btn-secondary text-base py-1.5 sm:py-2 px-3 sm:px-4">
-                Logout
+              <button onClick={() => signOut()} className="btn-secondary text-sm py-2 px-4">
+                Sign out
               </button>
             </div>
           ) : (
-            <Link href="/login" className="btn-primary text-base py-1.5 sm:py-2 px-3 sm:px-4">
-              Login
+            <Link href="/login" className="btn-primary text-sm py-2 px-4">
+              Join the circle
             </Link>
           )}
         </div>
 
         <button 
           onClick={() => setMenuOpen(!menuOpen)} 
-          className="sm:hidden text-2xl p-1"
+          className="lg:hidden rounded-lg border border-[var(--border)] px-3 py-2 text-sm text-[var(--foreground)]"
           style={{ color: 'var(--foreground)' }}
+          aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={menuOpen}
         >
-          {menuOpen ? '✕' : '☰'}
+          {menuOpen ? 'Close' : 'Menu'}
         </button>
       </div>
 
       {menuOpen && (
-        <div className="sm:hidden border-t border-[var(--border)] px-4 py-3 space-y-2">
+        <div className="lg:hidden border-t border-[var(--border)] px-4 py-3">
+          <ThemeSelector />
+          <div className="mt-3 grid grid-cols-2 gap-2">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               onClick={() => setMenuOpen(false)}
-              className={`block py-2 text-base sm:text-lg ${pathname === link.href ? 'text-[var(--foreground-dim)]' : 'text-[var(--foreground)]'}`}
+              className={`rounded-xl px-3 py-2.5 text-sm font-medium ${pathname === link.href ? 'bg-[var(--card-bg)] text-[var(--foreground)]' : 'text-[var(--foreground-dim)] hover:bg-[var(--card-bg)]'}`}
             >
               {link.label}
             </Link>
           ))}
+          </div>
           <div className="pt-2 border-t border-[var(--border)]">
             {user ? (
               <div className="space-y-2">
-                <Link href="/profile" className="block py-2 text-base text-[var(--foreground)]">
-                  Profile
+                <Link href="/profile" onClick={() => setMenuOpen(false)} className="block py-2 text-sm text-[var(--foreground)]">
+                  @{user.user_metadata.username || user.email?.split('@')[0] || 'profile'}
                 </Link>
-                <button onClick={() => signOut()} className="btn-secondary text-base py-2 px-4 w-full">
-                  Logout
+                <button onClick={() => { signOut(); setMenuOpen(false) }} className="btn-secondary text-sm py-2 px-4 w-full">
+                  Sign out
                 </button>
               </div>
             ) : (
-              <Link href="/login" className="btn-primary text-base py-2 px-4 block text-center">
-                Login
+              <Link href="/login" onClick={() => setMenuOpen(false)} className="btn-primary text-sm py-2.5 px-4 block text-center">
+                Join the circle
               </Link>
             )}
           </div>

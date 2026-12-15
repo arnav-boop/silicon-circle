@@ -1,57 +1,58 @@
 'use client'
 
-import { Hackathon } from '@/lib/types'
+import { Hackathon, mockHackathons } from '@/lib/types'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/context/AuthContext'
-import { createClient } from '@/lib/supabase'
+import { createClient, isPlaceholderConfig } from '@/lib/supabase'
 
 export default function HackathonsPage() {
   const { user } = useAuth()
   const supabase = createClient()
-  const [hackathons, setHackathons] = useState<Hackathon[]>([])
+  const [hackathons, setHackathons] = useState<Hackathon[]>(isPlaceholderConfig ? mockHackathons : [])
   const [joinedIds, setJoinedIds] = useState<string[]>([])
-  const [loading, setLoading] = useState(true)
-
-  const fetchHackathons = async () => {
-    setLoading(true)
-    const { data: hackathonData, error: hError } = await supabase
-      .from('hackathons')
-      .select('*')
-      .order('date', { ascending: true })
-
-    if (hError) {
-      console.error('Error fetching hackathons:', hError.message)
-      setLoading(false)
-      return
-    }
-
-    let joinedList: string[] = []
-    if (user) {
-      const { data: participationData, error: pError } = await supabase
-        .from('hackathon_participants')
-        .select('hackathon_id')
-        .eq('user_id', user.id)
-
-      if (!pError && participationData) {
-        joinedList = participationData.map(p => p.hackathon_id)
-      }
-    }
-
-    if (hackathonData) {
-      const list = hackathonData.map((h: any) => ({
-        ...h,
-        joined: joinedList.includes(h.id),
-        participants: h.participants || 0
-      }))
-      setHackathons(list)
-      setJoinedIds(joinedList)
-    }
-    setLoading(false)
-  }
+  const [loading, setLoading] = useState(!isPlaceholderConfig)
 
   useEffect(() => {
-    fetchHackathons()
+    if (isPlaceholderConfig) return
+    let active = true
+    const loadHackathons = async () => {
+      setLoading(true)
+      const { data: hackathonData, error: hError } = await supabase
+        .from('hackathons')
+        .select('*')
+        .order('date', { ascending: true })
+
+      if (!active) return
+      if (hError) {
+        console.error('Error fetching hackathons:', hError.message)
+        setHackathons(mockHackathons)
+        setLoading(false)
+        return
+      }
+
+      let joinedList: string[] = []
+      if (user) {
+        const { data: participationData, error: pError } = await supabase
+          .from('hackathon_participants')
+          .select('hackathon_id')
+          .eq('user_id', user.id)
+        if (!pError && participationData) {
+          joinedList = participationData.map((p: { hackathon_id: string }) => p.hackathon_id)
+        }
+      }
+      if (hackathonData) {
+        setHackathons(hackathonData.map((h: Hackathon) => ({
+          ...h,
+          joined: joinedList.includes(h.id),
+          participants: h.participants || 0,
+        })))
+        setJoinedIds(joinedList)
+      }
+      setLoading(false)
+    }
+    void loadHackathons()
+    return () => { active = false }
   }, [user])
 
   const toggleJoin = async (hackathonId: string, currentJoined: boolean) => {
