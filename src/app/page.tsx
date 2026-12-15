@@ -113,8 +113,8 @@ export default function Home() {
                 className="input h-12 pl-11"
               />
             </label>
-            <Link href="/collab" className="btn-secondary inline-flex h-12 items-center justify-center px-5">
-              Find a collaborator
+            <Link href="/chat" className="btn-secondary inline-flex h-12 items-center justify-center px-5">
+              Community chat
             </Link>
           </div>
         </div>
@@ -166,11 +166,9 @@ export default function Home() {
             {visibleProjects.map((project) => (
               <article key={project.id} className="group min-w-0">
                 <Link
-                  href={project.url || '/projects'}
-                  target={project.url ? '_blank' : undefined}
-                  rel={project.url ? 'noopener noreferrer' : undefined}
+                  href={`/projects/${project.id}`}
                   className="block overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] focus-visible:outline-offset-4"
-                  aria-label={`View ${project.title}${project.url ? ' project link' : ' in project gallery'}`}
+                  aria-label={`View ${project.title} project details`}
                 >
                   <ProjectThumbnail
                     key={`${project.id}-${project.thumbnail_url || ''}`}
@@ -183,7 +181,7 @@ export default function Home() {
                     {project.author.slice(0, 2)}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <Link href={project.url || '/projects'} target={project.url ? '_blank' : undefined} rel={project.url ? 'noopener noreferrer' : undefined} className="line-clamp-1 font-semibold text-[var(--foreground)] hover:text-[var(--accent)]">
+                    <Link href={`/projects/${project.id}`} className="line-clamp-1 font-semibold text-[var(--foreground)] hover:text-[var(--accent)]">
                       {project.title}
                     </Link>
                     <p className="mt-1 truncate text-sm text-[var(--muted)]">by @{project.author}</p>
@@ -214,7 +212,7 @@ export default function Home() {
             <h2 className="mt-2 text-xl font-bold text-[var(--foreground)]">Got an idea that needs a teammate?</h2>
             <p className="mt-2 text-sm text-[var(--foreground-dim)]">Post a collaboration idea and invite other creators in.</p>
           </div>
-          <Link href="/collab" className="btn-secondary mt-5 inline-flex justify-center px-5 py-3 sm:mt-0">Explore collaborations →</Link>
+          <Link href="/projects" className="btn-secondary mt-5 inline-flex justify-center px-5 py-3 sm:mt-0">Explore projects →</Link>
         </section>
       </section>
     </div>

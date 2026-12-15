@@ -66,8 +66,24 @@ export interface Project {
   author: string
   url?: string
   thumbnail_url?: string
+  bom?: ProjectBomItem[]
+  files?: ProjectFile[]
+  build_steps?: string[]
   likes: number
   created_at: string
+}
+
+export interface ProjectBomItem {
+  item: string
+  quantity: string
+  notes?: string
+}
+
+export interface ProjectFile {
+  name: string
+  url: string
+  description?: string
+  file_type?: string
 }
 
 export interface Channel {
@@ -179,6 +195,13 @@ export const mockProjects: Project[] = [
     tech: ['Python', 'Discord.py', 'SQLite'],
     author: 'code_wizard',
     thumbnail_url: '/project-thumbnails/study-groups.svg',
+    bom: [
+      { item: 'Python 3', quantity: '1', notes: 'Free runtime' },
+      { item: 'discord.py', quantity: '1 package', notes: 'Bot framework' },
+      { item: 'SQLite', quantity: '1 database', notes: 'Included with Python' },
+    ],
+    files: [{ name: 'Study group bot build notes', url: '/project-build-files/study-groups.md', file_type: 'Guide' }],
+    build_steps: ['Create a bot in the Discord developer portal and copy its token into a local environment variable.', 'Install Python and discord.py, then create a bot entry point.', 'Add commands for creating groups, scheduling reminders, and tracking check-ins.', 'Run locally, invite the bot to a test server, and keep the token private.'],
     likes: 42,
     created_at: '2024-01-10T10:00:00Z'
   },
@@ -189,6 +212,13 @@ export const mockProjects: Project[] = [
     tech: ['Next.js', 'TypeScript', 'Tailwind'],
     author: 'web_dev_king',
     thumbnail_url: '/project-thumbnails/portfolio.svg',
+    bom: [
+      { item: 'Node.js', quantity: '1', notes: 'JavaScript runtime' },
+      { item: 'Next.js', quantity: '1 app', notes: 'React framework' },
+      { item: 'TypeScript', quantity: '1', notes: 'Optional type safety' },
+    ],
+    files: [{ name: 'Portfolio build notes', url: '/project-build-files/portfolio.md', file_type: 'Guide' }],
+    build_steps: ['Sketch a simple home page, projects section, and contact section.', 'Create a Next.js app and build each section as a small reusable component.', 'Add project screenshots and links, then check the layout on mobile.', 'Deploy the finished site and share the public link.'],
     likes: 38,
     created_at: '2024-01-08T15:30:00Z'
   },
@@ -199,6 +229,14 @@ export const mockProjects: Project[] = [
     tech: ['Python', 'FastAPI', 'React'],
     author: 'ai_enthusiast',
     thumbnail_url: '/project-thumbnails/ai-generator.svg',
+    bom: [
+      { item: 'Python 3', quantity: '1', notes: 'API runtime' },
+      { item: 'FastAPI', quantity: '1 package', notes: 'Image generation API' },
+      { item: 'React', quantity: '1 app', notes: 'Web interface' },
+      { item: 'Model provider or local model', quantity: '1', notes: 'Check provider terms and age requirements' },
+    ],
+    files: [{ name: 'AI image generator build notes', url: '/project-build-files/ai-generator.md', file_type: 'Guide' }],
+    build_steps: ['Choose a model or provider and review its usage, privacy, and safety requirements.', 'Build an API endpoint that validates prompts and keeps any secret keys on the server.', 'Create a React screen for prompts, loading states, and generated results.', 'Add rate limits and clear content guidance before sharing the app.'],
     likes: 67,
     created_at: '2024-01-05T09:00:00Z'
   },
@@ -209,6 +247,13 @@ export const mockProjects: Project[] = [
     tech: ['React Native', 'Firebase'],
     author: 'fitness_coder',
     thumbnail_url: '/project-thumbnails/fitness-tracker.svg',
+    bom: [
+      { item: 'Node.js', quantity: '1', notes: 'JavaScript runtime' },
+      { item: 'React Native', quantity: '1 app', notes: 'Mobile app framework' },
+      { item: 'Firebase', quantity: '1 project', notes: 'Optional cloud sync; configure access rules' },
+    ],
+    files: [{ name: 'Fitness tracker build notes', url: '/project-build-files/fitness-tracker.md', file_type: 'Guide' }],
+    build_steps: ['Start with a local-only activity log and a few clear activity types.', 'Build a daily summary screen and a simple weekly progress view.', 'Ask before collecting or syncing any personal data; make data deletion easy.', 'Test accessibility, privacy settings, and small-screen layouts.'],
     likes: 29,
     created_at: '2024-01-03T12:00:00Z'
   },
@@ -219,6 +264,13 @@ export const mockProjects: Project[] = [
     tech: ['JavaScript', 'HTML5 Canvas'],
     author: 'game_creator',
     thumbnail_url: '/project-thumbnails/game-engine.svg',
+    bom: [
+      { item: 'Modern web browser', quantity: '1', notes: 'For development and playtesting' },
+      { item: 'JavaScript', quantity: '1', notes: 'Game logic' },
+      { item: 'HTML Canvas', quantity: '1', notes: 'Built into the browser' },
+    ],
+    files: [{ name: 'Browser game engine build notes', url: '/project-build-files/game-engine.md', file_type: 'Guide' }],
+    build_steps: ['Create a canvas and scale it to fit the browser window.', 'Add a game loop that updates state and redraws the scene.', 'Build keyboard input, collision checks, and a tiny playable level.', 'Test on different screen sizes and add a restart button.'],
     likes: 51,
     created_at: '2024-01-01T08:00:00Z'
   }
