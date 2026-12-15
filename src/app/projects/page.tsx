@@ -5,12 +5,14 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { createClient, isPlaceholderConfig } from '@/lib/supabase'
 import Link from 'next/link'
+import ProjectThumbnail from '@/components/ProjectThumbnail'
 
 interface ProjectForm {
   title: string
   description: string
   tech: string
   url: string
+  thumbnail_url: string
 }
 
 export default function ProjectsPage() {
@@ -23,7 +25,7 @@ export default function ProjectsPage() {
   const [showModal, setShowModal] = useState(false)
   const [isSampleGallery, setIsSampleGallery] = useState(isPlaceholderConfig)
   const [errorMessage, setErrorMessage] = useState('')
-  const [form, setForm] = useState<ProjectForm>({ title: '', description: '', tech: '', url: '' })
+  const [form, setForm] = useState<ProjectForm>({ title: '', description: '', tech: '', url: '', thumbnail_url: '' })
 
   const fetchProjects = async () => {
     setLoading(true)
@@ -104,6 +106,21 @@ export default function ProjectsPage() {
     event.preventDefault()
     if (!form.title.trim() || !form.description.trim()) return
 
+    let thumbnailUrl = ''
+    if (form.thumbnail_url.trim()) {
+      try {
+        const parsedThumbnailUrl = new URL(form.thumbnail_url.trim())
+        if (parsedThumbnailUrl.protocol !== 'https:') {
+          setErrorMessage('Thumbnail links need to use HTTPS.')
+          return
+        }
+        thumbnailUrl = parsedThumbnailUrl.toString()
+      } catch {
+        setErrorMessage('Enter a valid HTTPS thumbnail link.')
+        return
+      }
+    }
+
     const techArray = form.tech
       .split(',')
       .map(t => t.trim())
@@ -117,13 +134,14 @@ export default function ProjectsPage() {
       tech: techArray,
       author: authorName,
       url: form.url.trim(),
+      thumbnail_url: thumbnailUrl,
       likes: 0
     })
 
     if (error) {
       setErrorMessage(`Couldn't share your project: ${error.message}`)
     } else {
-      setForm({ title: '', description: '', tech: '', url: '' })
+      setForm({ title: '', description: '', tech: '', url: '', thumbnail_url: '' })
       setShowModal(false)
       fetchProjects()
     }
@@ -197,38 +215,37 @@ export default function ProjectsPage() {
             </div>
           ) : <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredProjects.map((project) => (
-              <article key={project.id} className="card p-5 sm:p-6 flex min-h-64 flex-col justify-between">
-                <div className="mb-5">
-                  <div className="mb-4 flex items-center justify-between gap-3">
-                    <span className="rounded-full bg-[var(--accent)]/10 px-3 py-1 text-xs font-semibold text-[var(--accent)]">{project.tech?.[0] || 'Community project'}</span>
-                    <span className="text-sm text-[var(--muted)]">♥ {project.likes || 0}</span>
-                  </div>
-                  <h2 className="text-xl font-bold mb-2 text-[var(--foreground)]">
-                    {project.title}
-                  </h2>
-                  <p className="text-sm leading-6 text-[var(--foreground-dim)]">{project.description}</p>
-                  
-                  {project.tech && project.tech.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mt-4">
-                      {project.tech.map(tech => (
-                        <span key={tech} className="rounded-md border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--muted)]">
-                          {tech}
-                        </span>
-                      ))}
+              <article key={project.id} className="card flex min-h-64 flex-col justify-between overflow-hidden">
+                <ProjectThumbnail
+                  key={`${project.id}-${project.thumbnail_url || ''}`}
+                  project={project}
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                />
+                <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                  <div className="mb-5">
+                    <div className="mb-4 flex items-center justify-between gap-3">
+                      <span className="rounded-full bg-[var(--accent)]/10 px-3 py-1 text-xs font-semibold text-[var(--accent)]">{project.tech?.[0] || 'Community project'}</span>
+                      <span className="text-sm text-[var(--muted)]">♥ {project.likes || 0}</span>
                     </div>
-                  )}
-                </div>
-                
-                <div>
-                  <div className="flex items-center justify-between text-sm text-[var(--muted)] pt-4 border-t border-[var(--border)]">
+                    <h2 className="mb-2 text-xl font-bold text-[var(--foreground)]">
+                      {project.title}
+                    </h2>
+                    <p className="text-sm leading-6 text-[var(--foreground-dim)]">{project.description}</p>
+
+                    {project.tech && project.tech.length > 0 && (
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {project.tech.map(tech => (
+                          <span key={tech} className="rounded-md border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--muted)]">
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between border-t border-[var(--border)] pt-4 text-sm text-[var(--muted)]">
                     <span>Made by <strong className="font-medium text-[var(--foreground-dim)]">@{project.author}</strong></span>
                     {project.url && (
-                      <a 
-                        href={project.url} 
-                        target="_blank" 
-                        rel="noopener noreferrer" 
-                        className="font-semibold text-[var(--accent)] hover:underline"
-                      >
+                      <a href={project.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--accent)] hover:underline">
                         Visit ↗
                       </a>
                     )}
@@ -316,6 +333,19 @@ export default function ProjectsPage() {
                   placeholder="https://your-project.com"
                   className="input w-full"
                 />
+              </div>
+
+              <div>
+                <label htmlFor="project-thumbnail" className="block text-sm text-[var(--foreground-dim)] mb-1">Thumbnail image URL <span className="text-[var(--muted)]">(optional, HTTPS)</span></label>
+                <input
+                  id="project-thumbnail"
+                  type="url"
+                  value={form.thumbnail_url}
+                  onChange={(e) => setForm({ ...form, thumbnail_url: e.target.value })}
+                  placeholder="https://..."
+                  className="input w-full"
+                />
+                <p className="mt-1 text-xs text-[var(--muted)]">A wide preview image helps your project stand out in the gallery.</p>
               </div>
 
               {errorMessage && <p role="alert" className="text-sm text-[var(--accent)]">{errorMessage}</p>}

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="50" y1="45" x2="760" y2="570" gradientUnits="userSpaceOnUse"><stop stop-color="#F3A5A6"/><stop offset=".53" stop-color="#EB7E8C"/><stop offset="1" stop-color="#A969B7"/></linearGradient>
+    <linearGradient id="phone" x1="285" y1="86" x2="526" y2="517" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFDF8"/><stop offset="1" stop-color="#FFF2E9"/></linearGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h800v600H0z"/>
+  <circle cx="127" cy="115" r="124" fill="#FFE9BD" fill-opacity=".2"/>
+  <circle cx="698" cy="473" r="189" fill="#654C9B" fill-opacity=".24"/>
+  <path d="m131 399 21 21 42-49" stroke="#fff" stroke-opacity=".52" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m634 126 7 22 22 7-22 7-7 22-7-22-22-7 22-7 7-22Z" fill="#FFF2BC"/>
+  <rect x="274" y="61" width="252" height="478" rx="44" fill="#36283D" fill-opacity=".3"/>
+  <rect x="286" y="48" width="228" height="478" rx="40" fill="url(#phone)" stroke="#fff" stroke-opacity=".7" stroke-width="3"/>
+  <rect x="359" y="63" width="82" height="14" rx="7" fill="#E4D7D1"/>
+  <text x="311" y="119" fill="#57414C" font-family="Arial,sans-serif" font-size="17" font-weight="700">Today</text>
+  <text x="311" y="148" fill="#9A7F87" font-family="Arial,sans-serif" font-size="12">Keep showing up for you.</text>
+  <circle cx="400" cy="247" r="73" stroke="#F1D9DD" stroke-width="17"/>
+  <path d="M400 174a73 73 0 1 1-66 104" stroke="#EA7C90" stroke-width="17" stroke-linecap="round"/>
+  <text x="400" y="242" fill="#59464E" font-family="Arial,sans-serif" font-size="34" font-weight="700" text-anchor="middle">72</text>
+  <text x="400" y="263" fill="#9A7F87" font-family="Arial,sans-serif" font-size="11" text-anchor="middle">active minutes</text>
+  <rect x="310" y="344" width="180" height="67" rx="16" fill="#F9E5E5"/>
+  <circle cx="339" cy="377" r="17" fill="#E998A6"/>
+  <path d="M339 386s-10-6-10-13a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 7-10 13-10 13Z" fill="#fff"/>
+  <text x="369" y="374" fill="#725C64" font-family="Arial,sans-serif" font-size="12">Heart rate</text>
+  <text x="369" y="394" fill="#463A40" font-family="Arial,sans-serif" font-size="18" font-weight="700">118 bpm</text>
+  <rect x="310" y="427" width="180" height="58" rx="15" fill="#E6E0F6"/>
+  <path d="M328 462h19l10-17 13 24 11-14h20" stroke="#8D77B4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="421" y="461" fill="#725C84" font-family="Arial,sans-serif" font-size="12">Nice work!</text>
+</svg>

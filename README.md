@@ -20,7 +20,7 @@ NEXT_PUBLIC_SUPABASE_URL=your-project-url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 ```
 
-Run `migration.sql` in the Supabase SQL editor to provision the core project, post, hackathon, and collaboration tables. Run `add_columns.sql` for the message extensions.
+Run `migration.sql` in the Supabase SQL editor to provision the core project, post, hackathon, and collaboration tables. Run `add_columns.sql` for the message extensions. Existing Supabase projects should also run `add_project_thumbnail.sql` to add the project gallery thumbnail field.
 
 The project gallery and hackathon seed data provide a usable demo before Supabase is configured.
 

@@ -65,6 +65,7 @@ export interface Project {
   tech: string[]
   author: string
   url?: string
+  thumbnail_url?: string
   likes: number
   created_at: string
 }
@@ -177,6 +178,7 @@ export const mockProjects: Project[] = [
     description: 'A Discord bot that helps organize study groups with reminders, quizzes, and progress tracking.',
     tech: ['Python', 'Discord.py', 'SQLite'],
     author: 'code_wizard',
+    thumbnail_url: '/project-thumbnails/study-groups.svg',
     likes: 42,
     created_at: '2024-01-10T10:00:00Z'
   },
@@ -186,6 +188,7 @@ export const mockProjects: Project[] = [
     description: 'My portfolio site built with Next.js and Tailwind. Features dark mode and smooth animations.',
     tech: ['Next.js', 'TypeScript', 'Tailwind'],
     author: 'web_dev_king',
+    thumbnail_url: '/project-thumbnails/portfolio.svg',
     likes: 38,
     created_at: '2024-01-08T15:30:00Z'
   },
@@ -195,6 +198,7 @@ export const mockProjects: Project[] = [
     description: 'Web app that generates images from text using stable diffusion. Has a gallery and sharing feature.',
     tech: ['Python', 'FastAPI', 'React'],
     author: 'ai_enthusiast',
+    thumbnail_url: '/project-thumbnails/ai-generator.svg',
     likes: 67,
     created_at: '2024-01-05T09:00:00Z'
   },
@@ -204,6 +208,7 @@ export const mockProjects: Project[] = [
     description: 'Track workouts, calories, and progress with this cross-platform mobile app.',
     tech: ['React Native', 'Firebase'],
     author: 'fitness_coder',
+    thumbnail_url: '/project-thumbnails/fitness-tracker.svg',
     likes: 29,
     created_at: '2024-01-03T12:00:00Z'
   },
@@ -213,6 +218,7 @@ export const mockProjects: Project[] = [
     description: 'A simple 2D game engine that runs in the browser. Great for beginners learning game dev.',
     tech: ['JavaScript', 'HTML5 Canvas'],
     author: 'game_creator',
+    thumbnail_url: '/project-thumbnails/game-engine.svg',
     likes: 51,
     created_at: '2024-01-01T08:00:00Z'
   }

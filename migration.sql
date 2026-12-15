@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS projects (
   tech TEXT[] DEFAULT '{}',
   author TEXT NOT NULL,
   url TEXT DEFAULT '',
+  thumbnail_url TEXT DEFAULT '',
   likes INT DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
