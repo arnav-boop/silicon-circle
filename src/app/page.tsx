@@ -1,194 +1,220 @@
 'use client'
 
 import Link from 'next/link'
-import { useAuth } from '@/context/AuthContext'
-import { mockHackathons, mockProjects } from '@/lib/types'
+import { useEffect, useMemo, useState } from 'react'
+import { Project, mockProjects } from '@/lib/types'
+import { createClient, isPlaceholderConfig } from '@/lib/supabase'
+import ProjectThumbnail from '@/components/ProjectThumbnail'
 
-const communityPaths = [
-  {
-    href: '/projects',
-    eyebrow: 'Show your work',
-    title: 'Explore projects',
-    description: 'Find experiments, useful tools, games, and apps made by teens.',
-  },
-  {
-    href: '/collab',
-    eyebrow: 'Find your team',
-    title: 'Collaborate',
-    description: 'Share an idea, offer a skill, and turn a side project into something real.',
-  },
-  {
-    href: '/chat',
-    eyebrow: 'Talk it through',
-    title: 'Join the conversation',
-    description: 'Get help, share what you’re learning, and meet people who build.',
-  },
-]
+const categories = ['All projects', 'Web & apps', 'AI & data', 'Games', 'Mobile']
 
-const learningTracks = [
-  { label: 'Web & apps', count: 'Build for the browser' },
-  { label: 'AI & data', count: 'Explore intelligent ideas' },
-  { label: 'Game dev', count: 'Make worlds to play in' },
-  { label: 'Hardware', count: 'Bring code into the real world' },
-]
+function matchesCategory(project: Project, category: string) {
+  if (category === 'All projects') return true
+
+  const tech = project.tech.join(' ').toLowerCase()
+  const titleAndDescription = `${project.title} ${project.description}`.toLowerCase()
+
+  if (category === 'Web & apps') return /\b(web|react|next|javascript|typescript|html|css|portfolio)\b/.test(tech + titleAndDescription)
+  if (category === 'AI & data') return /\b(ai|ml|machine learning|data|image generator|fastapi)\b/.test(tech + titleAndDescription)
+  if (category === 'Games') return /\b(game|games|canvas|unity|godot)\b/.test(tech + titleAndDescription)
+  if (category === 'Mobile') return /\b(mobile|react native|ios|android|fitness)\b/.test(tech + titleAndDescription)
+
+  return true
+}
 
 export default function Home() {
-  const { user } = useAuth()
+  const [supabase] = useState(createClient)
+  const [projects, setProjects] = useState<Project[]>(mockProjects)
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('All projects')
+  const [sortBy, setSortBy] = useState<'popular' | 'newest'>('popular')
+  const [loading, setLoading] = useState(!isPlaceholderConfig)
+  const [sampleMessage, setSampleMessage] = useState('')
+
+  useEffect(() => {
+    if (isPlaceholderConfig) return
+
+    let active = true
+    const loadProjects = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('projects')
+          .select('*')
+          .order('created_at', { ascending: false })
+
+        if (!active) return
+        if (error) {
+          console.error('Failed to load projects:', error.message)
+          setProjects(mockProjects)
+          setSampleMessage('Showing a few community favorites while projects load.')
+        } else if (data?.length) {
+          setProjects(data as Project[])
+        }
+      } catch (error) {
+        if (!active) return
+        console.error('Failed to load projects:', error)
+        setProjects(mockProjects)
+        setSampleMessage('Showing a few community favorites while projects load.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    void loadProjects()
+    return () => { active = false }
+  }, [supabase])
+
+  const visibleProjects = useMemo(() => {
+    const query = search.trim().toLowerCase()
+    return projects
+      .filter((project) => {
+        const matchesSearch = !query || [
+          project.title,
+          project.description,
+          project.author,
+          ...(project.tech || []),
+        ].some((value) => value.toLowerCase().includes(query))
+
+        return matchesSearch && matchesCategory(project, category)
+      })
+      .sort((a, b) => sortBy === 'popular'
+        ? (b.likes || 0) - (a.likes || 0)
+        : new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+  }, [projects, search, category, sortBy])
 
   return (
-    <div className="overflow-hidden">
-      <section className="relative border-b border-[var(--border)]">
-        <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-          <div className="absolute left-[8%] top-16 h-64 w-64 rounded-full bg-[var(--accent)] opacity-[0.07] blur-3xl" />
-          <div className="absolute right-[5%] top-10 h-72 w-72 rounded-full bg-sky-400 opacity-[0.06] blur-3xl" />
-        </div>
-
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1.12fr_0.88fr] lg:items-center">
-          <div>
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card-bg)] px-3 py-1.5 text-sm text-[var(--foreground-dim)]">
-              <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
-              A community for teen builders
+    <div className="min-h-screen">
+      <section className="border-b border-[var(--border)] bg-[var(--card-bg)]">
+        <div className="mx-auto max-w-7xl px-4 pb-8 pt-10 sm:px-6 sm:pb-10 sm:pt-14">
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-3xl">
+              <p className="mb-3 text-sm font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Made by young creators</p>
+              <h1 className="text-4xl font-bold tracking-tight text-[var(--foreground)] sm:text-5xl">
+                Find your next <span className="text-[var(--accent)]">favorite project.</span>
+              </h1>
+              <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--foreground-dim)] sm:text-lg">
+                Explore things people are making, get inspired, and find your people to build with.
+              </p>
             </div>
-            <h1 className="max-w-3xl text-5xl font-bold leading-[0.98] tracking-tight text-[var(--foreground)] sm:text-6xl lg:text-7xl">
-              Make something.<br />
-              <span className="text-[var(--accent)]">Find your people.</span>
-            </h1>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-[var(--foreground-dim)] sm:text-xl">
-              Share what you’re building, get thoughtful feedback, and meet teens who want to create alongside you.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              {user ? (
-                <Link href="/projects" className="btn-primary inline-flex items-center justify-center px-5 py-3.5">
-                  Explore the community <span aria-hidden="true" className="ml-2">→</span>
-                </Link>
-              ) : (
-                <Link href="/login" className="btn-primary inline-flex items-center justify-center px-5 py-3.5">
-                  Join the circle <span aria-hidden="true" className="ml-2">→</span>
-                </Link>
-              )}
-              <Link href="/collab" className="btn-secondary inline-flex items-center justify-center px-5 py-3.5">
-                Find collaborators
-              </Link>
-            </div>
-            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[var(--muted)]">
-              <span>Built for teens</span>
-              <span>Show work, not status</span>
-              <span>Learn together</span>
-            </div>
+            <Link href="/projects" className="btn-primary inline-flex shrink-0 items-center justify-center gap-2 px-5 py-3">
+              Share your project <span aria-hidden="true">↗</span>
+            </Link>
           </div>
 
-          <div className="relative">
-            <div className="absolute -inset-5 rounded-[28px] bg-[var(--accent)] opacity-[0.04] blur-2xl" />
-            <div className="relative rounded-3xl border border-[var(--border)] bg-[var(--card-bg)] p-4 shadow-2xl sm:p-5">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">Project of the week</p>
-                  <h2 className="mt-1 text-xl font-bold text-[var(--foreground)]">{mockProjects[2].title}</h2>
-                </div>
-                <div className="rounded-full border border-[var(--border)] px-3 py-1 text-sm text-[var(--muted)]">♥ {mockProjects[2].likes}</div>
-              </div>
-              <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-[var(--border)] bg-[#17171b]">
-                <div className="absolute inset-0 opacity-60" style={{ backgroundImage: 'linear-gradient(rgba(163,230,53,.09) 1px, transparent 1px), linear-gradient(90deg, rgba(163,230,53,.09) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-                <div className="absolute left-[12%] top-[18%] h-[64%] w-[76%] rounded-xl border border-[var(--accent)]/30 bg-[#101014] p-4 shadow-[0_20px_50px_rgba(0,0,0,.35)]">
-                  <div className="flex gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-[#ff6b6b]" />
-                    <span className="h-2 w-2 rounded-full bg-[#ffd43b]" />
-                    <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <label className="relative block flex-1">
+              <span className="sr-only">Search projects</span>
+              <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[var(--muted)]" aria-hidden="true">⌕</span>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search projects, creators, or tools"
+                className="input h-12 pl-11"
+              />
+            </label>
+            <Link href="/chat" className="btn-secondary inline-flex h-12 items-center justify-center px-5">
+              Community chat
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="Project discovery" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+        <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Filter projects by category">
+            {categories.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setCategory(item)}
+                aria-pressed={category === item}
+                className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+                  category === item
+                    ? 'border-[var(--accent)] bg-[var(--accent)] text-[#18181b]'
+                    : 'border-[var(--border)] bg-[var(--card-bg)] text-[var(--foreground-dim)] hover:text-[var(--foreground)]'
+                }`}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-sm text-[var(--muted)]">
+              {visibleProjects.length} {visibleProjects.length === 1 ? 'project' : 'projects'}
+              {sampleMessage && <span className="ml-2">{sampleMessage}</span>}
+            </p>
+            <label className="flex shrink-0 items-center gap-2 text-sm text-[var(--muted)]">
+              <span>Sort</span>
+              <select
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value as 'popular' | 'newest')}
+                className="rounded-lg border border-[var(--border)] bg-[var(--card-bg)] px-3 py-2 text-[var(--foreground)]"
+                aria-label="Sort projects"
+              >
+                <option value="popular">Popular</option>
+                <option value="newest">Newest</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        {loading && projects.length === 0 ? (
+          <p className="py-16 text-center text-sm text-[var(--muted)]">Loading projects…</p>
+        ) : visibleProjects.length > 0 ? (
+          <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {visibleProjects.map((project) => (
+              <article key={project.id} className="group min-w-0">
+                <Link
+                  href={`/projects/${project.id}`}
+                  className="block overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] focus-visible:outline-offset-4"
+                  aria-label={`View ${project.title} project details`}
+                >
+                  <ProjectThumbnail
+                    key={`${project.id}-${project.thumbnail_url || ''}`}
+                    project={project}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
+                  />
+                </Link>
+                <div className="flex items-start gap-3 pt-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)]/15 text-xs font-bold uppercase text-[var(--accent)]" aria-hidden="true">
+                    {project.author.slice(0, 2)}
                   </div>
-                  <div className="mt-5 space-y-3">
-                    <div className="h-3 w-2/3 rounded-full bg-[var(--accent)]/45" />
-                    <div className="h-2.5 w-full rounded-full bg-white/10" />
-                    <div className="h-2.5 w-[82%] rounded-full bg-white/10" />
-                    <div className="grid grid-cols-3 gap-2 pt-3">
-                      <div className="aspect-square rounded-lg bg-sky-400/20" />
-                      <div className="aspect-square rounded-lg bg-violet-400/20" />
-                      <div className="aspect-square rounded-lg bg-[var(--accent)]/20" />
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/projects/${project.id}`} className="line-clamp-1 font-semibold text-[var(--foreground)] hover:text-[var(--accent)]">
+                      {project.title}
+                    </Link>
+                    <p className="mt-1 truncate text-sm text-[var(--muted)]">by @{project.author}</p>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 gap-1.5 overflow-hidden">
+                        {(project.tech || []).slice(0, 2).map((tech) => (
+                          <span key={tech} className="truncate rounded-md bg-[var(--background)] px-2 py-1 text-xs text-[var(--foreground-dim)]">{tech}</span>
+                        ))}
+                      </div>
+                      <span className="shrink-0 text-xs text-[var(--muted)]" aria-label={`${project.likes || 0} appreciations`}>♥ {project.likes || 0}</span>
                     </div>
                   </div>
                 </div>
-              </div>
-              <div className="mt-4 flex items-end justify-between gap-4">
-                <div>
-                  <p className="text-sm text-[var(--foreground-dim)]">{mockProjects[2].description}</p>
-                  <p className="mt-2 text-sm text-[var(--muted)]">Made by @{mockProjects[2].author}</p>
-                </div>
-                <Link href="/projects" className="shrink-0 text-sm font-semibold text-[var(--accent)] hover:underline">View project ↗</Link>
-              </div>
-            </div>
+              </article>
+            ))}
           </div>
-        </div>
-      </section>
+        ) : (
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] px-5 py-16 text-center">
+            <h2 className="text-lg font-semibold text-[var(--foreground)]">No projects match that search yet.</h2>
+            <p className="mt-2 text-sm text-[var(--muted)]">Try another search or explore a different category.</p>
+            <button type="button" onClick={() => { setSearch(''); setCategory('All projects') }} className="btn-secondary mt-5 px-4 py-2">Clear filters</button>
+          </div>
+        )}
 
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
-        <div className="mb-8 flex items-end justify-between gap-4">
+        <section className="mt-14 rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 sm:flex sm:items-center sm:justify-between sm:p-8">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">Start anywhere</p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">There’s a place for your curiosity</h2>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">Build together</p>
+            <h2 className="mt-2 text-xl font-bold text-[var(--foreground)]">Got an idea that needs a teammate?</h2>
+            <p className="mt-2 text-sm text-[var(--foreground-dim)]">Post a collaboration idea and invite other creators in.</p>
           </div>
-          <Link href="/projects" className="hidden text-sm font-semibold text-[var(--foreground-dim)] hover:text-[var(--foreground)] sm:block">Browse everything →</Link>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-3">
-          {communityPaths.map((path) => (
-            <Link key={path.href} href={path.href} className="card group p-6 sm:p-7">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--accent)]">{path.eyebrow}</p>
-              <h3 className="mt-4 text-xl font-bold text-[var(--foreground)]">{path.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-[var(--foreground-dim)]">{path.description}</p>
-              <div className="mt-6 flex items-center justify-between border-t border-[var(--border)] pt-4 text-sm font-semibold text-[var(--muted)]">
-                <span>Explore</span>
-                <span className="transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
-              </div>
-            </Link>
-          ))}
-        </div>
+          <Link href="/projects" className="btn-secondary mt-5 inline-flex justify-center px-5 py-3 sm:mt-0">Explore projects →</Link>
+        </section>
       </section>
-
-      <section className="border-y border-[var(--border)] bg-[var(--card-bg)]">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
-          <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">Learn by building</p>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">Follow an idea, not a curriculum</h2>
-              <p className="mt-4 max-w-md text-base leading-7 text-[var(--foreground-dim)]">
-                Pick a project, ask for help, learn a tool, and share the result. You don’t need to be an expert to begin.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {learningTracks.map((track) => (
-                <Link key={track.label} href="/projects" className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5 transition-colors hover:border-[var(--accent)]/50">
-                  <p className="font-bold text-[var(--foreground)]">{track.label}</p>
-                  <p className="mt-1 text-sm text-[var(--muted)]">{track.count}</p>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20">
-        <div className="card relative overflow-hidden p-7 sm:p-10">
-          <div className="absolute right-0 top-0 h-48 w-48 rounded-full bg-[var(--accent)] opacity-[0.07] blur-3xl" aria-hidden="true" />
-          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">Next up</p>
-              <h2 className="mt-2 text-2xl font-bold text-[var(--foreground)] sm:text-3xl">{mockHackathons[0].title}</h2>
-              <p className="mt-2 text-sm text-[var(--foreground-dim)]">{mockHackathons[0].description}</p>
-            </div>
-            <Link href="/hackathons" className="btn-primary inline-flex shrink-0 items-center justify-center px-5 py-3">See events</Link>
-          </div>
-        </div>
-      </section>
-
-      <footer className="border-t border-[var(--border)]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8 text-sm text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>Silicon Circle · Made for teen creators</p>
-          <div className="flex gap-5">
-            <Link href="/projects" className="hover:text-[var(--foreground)]">Projects</Link>
-            <Link href="/collab" className="hover:text-[var(--foreground)]">Collaborate</Link>
-            <Link href="/chat" className="hover:text-[var(--foreground)]">Community</Link>
-          </div>
-        </div>
-      </footer>
     </div>
   )
 }

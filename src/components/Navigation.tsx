@@ -9,7 +9,6 @@ import { useState } from 'react'
 const navLinks = [
   { href: '/', label: 'Home' },
   { href: '/projects', label: 'Explore' },
-  { href: '/collab', label: 'Collaborate' },
   { href: '/hackathons', label: 'Events' },
   { href: '/chat', label: 'Community' },
 ]

@@ -1,16 +1,32 @@
 'use client'
 
-import { Project, mockProjects } from '@/lib/types'
+import { Project, ProjectBomItem, ProjectFile, mockProjects } from '@/lib/types'
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { createClient, isPlaceholderConfig } from '@/lib/supabase'
 import Link from 'next/link'
+import ProjectThumbnail from '@/components/ProjectThumbnail'
 
 interface ProjectForm {
   title: string
   description: string
   tech: string
   url: string
+  thumbnail_url: string
+  bom: string
+  files: string
+  build_steps: string
+}
+
+const emptyProjectForm: ProjectForm = {
+  title: '',
+  description: '',
+  tech: '',
+  url: '',
+  thumbnail_url: '',
+  bom: '',
+  files: '',
+  build_steps: '',
 }
 
 export default function ProjectsPage() {
@@ -23,7 +39,7 @@ export default function ProjectsPage() {
   const [showModal, setShowModal] = useState(false)
   const [isSampleGallery, setIsSampleGallery] = useState(isPlaceholderConfig)
   const [errorMessage, setErrorMessage] = useState('')
-  const [form, setForm] = useState<ProjectForm>({ title: '', description: '', tech: '', url: '' })
+  const [form, setForm] = useState<ProjectForm>(emptyProjectForm)
 
   const fetchProjects = async () => {
     setLoading(true)
@@ -104,6 +120,50 @@ export default function ProjectsPage() {
     event.preventDefault()
     if (!form.title.trim() || !form.description.trim()) return
 
+    let thumbnailUrl = ''
+    if (form.thumbnail_url.trim()) {
+      try {
+        const parsedThumbnailUrl = new URL(form.thumbnail_url.trim())
+        if (parsedThumbnailUrl.protocol !== 'https:') {
+          setErrorMessage('Thumbnail links need to use HTTPS.')
+          return
+        }
+        thumbnailUrl = parsedThumbnailUrl.toString()
+      } catch {
+        setErrorMessage('Enter a valid HTTPS thumbnail link.')
+        return
+      }
+    }
+
+    const bom: ProjectBomItem[] = form.bom
+      .split('\n')
+      .map((line) => line.split('|').map((part) => part.trim()))
+      .filter(([item, quantity]) => Boolean(item && quantity))
+      .map(([item, quantity, notes]) => ({ item, quantity, notes }))
+
+    const files: ProjectFile[] = []
+    for (const [index, line] of form.files.split('\n').entries()) {
+      if (!line.trim()) continue
+      const [name, rawUrl, description] = line.split('|').map((part) => part.trim())
+      if (!name || !rawUrl) {
+        setErrorMessage(`File row ${index + 1} needs a name and HTTPS URL, separated with |.`)
+        return
+      }
+      try {
+        const parsedUrl = new URL(rawUrl)
+        if (parsedUrl.protocol !== 'https:') throw new Error('HTTPS required')
+        files.push({ name, url: parsedUrl.toString(), description, file_type: 'Build file' })
+      } catch {
+        setErrorMessage(`File row ${index + 1} needs a valid HTTPS URL.`)
+        return
+      }
+    }
+
+    const buildSteps = form.build_steps
+      .split('\n')
+      .map((step) => step.trim())
+      .filter(Boolean)
+
     const techArray = form.tech
       .split(',')
       .map(t => t.trim())
@@ -117,13 +177,17 @@ export default function ProjectsPage() {
       tech: techArray,
       author: authorName,
       url: form.url.trim(),
+      thumbnail_url: thumbnailUrl,
+      bom,
+      files,
+      build_steps: buildSteps,
       likes: 0
     })
 
     if (error) {
       setErrorMessage(`Couldn't share your project: ${error.message}`)
     } else {
-      setForm({ title: '', description: '', tech: '', url: '' })
+      setForm(emptyProjectForm)
       setShowModal(false)
       fetchProjects()
     }
@@ -131,11 +195,11 @@ export default function ProjectsPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
-      <div className="mb-8 sm:mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
+      <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-semibold tracking-[0.16em] uppercase text-[var(--accent)] mb-3">Made by the community</p>
-          <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-[var(--foreground)]">Projects</h1>
-          <p className="text-base sm:text-lg text-[var(--foreground-dim)] mt-3 max-w-xl">Small experiments, big ideas, and everything in between. Find your next favorite thing—or your next teammate.</p>
+          <p className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Explore</p>
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--foreground)] sm:text-4xl">Projects made by teens</h1>
+          <p className="mt-2 text-sm text-[var(--foreground-dim)]">Find a build you love. Open it for the parts list, files, and how-to.</p>
         </div>
         {user && (
           <button onClick={() => setShowModal(true)} className="btn-primary text-base py-3 px-5 self-start sm:self-auto">
@@ -153,7 +217,7 @@ export default function ProjectsPage() {
         <p role="alert" className="mb-5 text-sm text-[var(--accent)]">{errorMessage}</p>
       )}
 
-      <div className="mb-5 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <input
           type="text"
           value={search}
@@ -195,43 +259,37 @@ export default function ProjectsPage() {
               <p className="mt-2 text-sm text-[var(--muted)]">Try another search or clear the current filter.</p>
               <button onClick={() => { setSearch(''); setFilter('all') }} className="btn-secondary mt-5 px-4 py-2 text-sm">Clear filters</button>
             </div>
-          ) : <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ) : <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredProjects.map((project) => (
-              <article key={project.id} className="card p-5 sm:p-6 flex min-h-64 flex-col justify-between">
-                <div className="mb-5">
-                  <div className="mb-4 flex items-center justify-between gap-3">
-                    <span className="rounded-full bg-[var(--accent)]/10 px-3 py-1 text-xs font-semibold text-[var(--accent)]">{project.tech?.[0] || 'Community project'}</span>
-                    <span className="text-sm text-[var(--muted)]">♥ {project.likes || 0}</span>
+              <article key={project.id} className="group min-w-0">
+                <Link
+                  href={`/projects/${project.id}`}
+                  className="block overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card-bg)]"
+                  aria-label={`View ${project.title} build details`}
+                >
+                  <ProjectThumbnail
+                    key={`${project.id}-${project.thumbnail_url || ''}`}
+                    project={project}
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
+                  />
+                </Link>
+                <div className="flex items-start gap-3 pt-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)]/15 text-xs font-bold uppercase text-[var(--accent)]" aria-hidden="true">
+                    {project.author.slice(0, 2)}
                   </div>
-                  <h2 className="text-xl font-bold mb-2 text-[var(--foreground)]">
-                    {project.title}
-                  </h2>
-                  <p className="text-sm leading-6 text-[var(--foreground-dim)]">{project.description}</p>
-                  
-                  {project.tech && project.tech.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mt-4">
-                      {project.tech.map(tech => (
-                        <span key={tech} className="rounded-md border border-[var(--border)] px-2.5 py-1 text-xs text-[var(--muted)]">
-                          {tech}
-                        </span>
-                      ))}
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/projects/${project.id}`} className="line-clamp-1 font-semibold text-[var(--foreground)] hover:text-[var(--accent)]">
+                      {project.title}
+                    </Link>
+                    <p className="mt-1 truncate text-sm text-[var(--muted)]">by @{project.author}</p>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 gap-1.5 overflow-hidden">
+                        {(project.tech || []).slice(0, 2).map((tech) => (
+                          <span key={tech} className="truncate rounded-md bg-[var(--card-bg)] px-2 py-1 text-xs text-[var(--foreground-dim)]">{tech}</span>
+                        ))}
+                      </div>
+                      <span className="shrink-0 text-xs text-[var(--muted)]">♥ {project.likes || 0}</span>
                     </div>
-                  )}
-                </div>
-                
-                <div>
-                  <div className="flex items-center justify-between text-sm text-[var(--muted)] pt-4 border-t border-[var(--border)]">
-                    <span>Made by <strong className="font-medium text-[var(--foreground-dim)]">@{project.author}</strong></span>
-                    {project.url && (
-                      <a 
-                        href={project.url} 
-                        target="_blank" 
-                        rel="noopener noreferrer" 
-                        className="font-semibold text-[var(--accent)] hover:underline"
-                      >
-                        Visit ↗
-                      </a>
-                    )}
                   </div>
                 </div>
               </article>
@@ -315,6 +373,55 @@ export default function ProjectsPage() {
                   onChange={(e) => setForm({ ...form, url: e.target.value })}
                   placeholder="https://your-project.com"
                   className="input w-full"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="project-thumbnail" className="block text-sm text-[var(--foreground-dim)] mb-1">Thumbnail image URL <span className="text-[var(--muted)]">(optional, HTTPS)</span></label>
+                <input
+                  id="project-thumbnail"
+                  type="url"
+                  value={form.thumbnail_url}
+                  onChange={(e) => setForm({ ...form, thumbnail_url: e.target.value })}
+                  placeholder="https://..."
+                  className="input w-full"
+                />
+                <p className="mt-1 text-xs text-[var(--muted)]">A wide preview image helps your project stand out in the gallery.</p>
+              </div>
+
+              <div>
+                <label htmlFor="project-bom" className="block text-sm text-[var(--foreground-dim)] mb-1">BOM / tools list <span className="text-[var(--muted)]">(one item per line)</span></label>
+                <textarea
+                  id="project-bom"
+                  value={form.bom}
+                  onChange={(e) => setForm({ ...form, bom: e.target.value })}
+                  placeholder={'Item | Quantity | Notes\nArduino Nano | 1 | Any compatible board'}
+                  className="input h-24 w-full resize-y"
+                  maxLength={4000}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="project-files" className="block text-sm text-[var(--foreground-dim)] mb-1">Build files <span className="text-[var(--muted)]">(name | HTTPS URL | description)</span></label>
+                <textarea
+                  id="project-files"
+                  value={form.files}
+                  onChange={(e) => setForm({ ...form, files: e.target.value })}
+                  placeholder={'Starter code | https://example.com/starter.zip | Optional starter files'}
+                  className="input h-20 w-full resize-y"
+                  maxLength={4000}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="project-steps" className="block text-sm text-[var(--foreground-dim)] mb-1">Build guide <span className="text-[var(--muted)]">(one step per line)</span></label>
+                <textarea
+                  id="project-steps"
+                  value={form.build_steps}
+                  onChange={(e) => setForm({ ...form, build_steps: e.target.value })}
+                  placeholder={'Gather your parts and tools.\nAssemble the first prototype.'}
+                  className="input h-28 w-full resize-y"
+                  maxLength={6000}
                 />
               </div>
 

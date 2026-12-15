@@ -22,6 +22,10 @@ CREATE TABLE IF NOT EXISTS projects (
   tech TEXT[] DEFAULT '{}',
   author TEXT NOT NULL,
   url TEXT DEFAULT '',
+  thumbnail_url TEXT DEFAULT '',
+  bom JSONB NOT NULL DEFAULT '[]'::jsonb,
+  files JSONB NOT NULL DEFAULT '[]'::jsonb,
+  build_steps TEXT[] NOT NULL DEFAULT '{}',
   likes INT DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -30,6 +34,19 @@ CREATE TABLE IF NOT EXISTS projects (
 ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Allow public read on projects" ON projects FOR SELECT USING (true);
 CREATE POLICY "Allow public insert on projects" ON projects FOR INSERT WITH CHECK (true);
+
+-- Project build collaboration
+CREATE TABLE IF NOT EXISTS project_collaborators (
+  project_id UUID NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (project_id, user_id)
+);
+
+ALTER TABLE project_collaborators ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Allow public read on project collaborators" ON project_collaborators FOR SELECT USING (true);
+CREATE POLICY "Allow authenticated users to join projects" ON project_collaborators FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "Allow users to leave projects" ON project_collaborators FOR DELETE USING (auth.uid() = user_id);
 
 -- 3. Create Hackathons Table
 CREATE TABLE IF NOT EXISTS hackathons (
