@@ -3,15 +3,25 @@ import "./globals.css";
 import ClientLayout from "@/components/ClientLayout";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://thesiliconcircle.online"),
   title: "Silicon Circle — Make something together",
   description: "A welcoming community for teen creators to share projects, find collaborators, and learn by building together.",
   icons: {
-    icon: [
-      { url: "/favicon.ico?v=2" },
-      { url: "/icon.png?v=2", type: "image/png" },
-    ],
-    shortcut: "/favicon.ico?v=2",
-    apple: "/apple-icon.png?v=2",
+    icon: [{ url: "/icon.png", type: "image/png" }],
+    shortcut: "/icon.png",
+    apple: "/icon.png",
+  },
+  openGraph: {
+    type: "website",
+    url: "https://thesiliconcircle.online",
+    siteName: "Silicon Circle",
+    title: "Silicon Circle — Make something together",
+    description: "A welcoming community for teen creators to share projects, find collaborators, and learn by building together.",
+  },
+  twitter: {
+    card: "summary",
+    title: "Silicon Circle — Make something together",
+    description: "A welcoming community for teen creators to share projects, find collaborators, and learn by building together.",
   },
 };
 
@@ -22,12 +32,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="h-full antialiased">
-      <head>
-        <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
-        <link rel="icon" href="/icon.png?v=2" type="image/png" />
-        <link rel="apple-touch-icon" href="/apple-icon.png?v=2" />
-      </head>
-      <body className="min-h-full flex flex-col bg-[var(--background)]">
+      <body className="flex min-h-full flex-col bg-[var(--background)]">
         <ClientLayout>{children}</ClientLayout>
       </body>
     </html>

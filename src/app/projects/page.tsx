@@ -235,10 +235,10 @@ export default function ProjectsPage() {
         </div>
       ) : (
         <>
-          <div className="mb-4 sm:mb-6 flex flex-wrap gap-2">
+          <div className="mb-4 flex gap-2 overflow-x-auto pb-2 sm:mb-6 sm:flex-wrap sm:overflow-visible sm:pb-0" role="group" aria-label="Filter projects by technology">
             <button
               onClick={() => setFilter('all')}
-              className={`rounded-full text-sm py-2 px-4 border ${filter === 'all' ? 'btn-primary' : 'btn-secondary'}`}
+              className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm ${filter === 'all' ? 'btn-primary' : 'btn-secondary'}`}
             >
               All projects
             </button>
@@ -246,7 +246,7 @@ export default function ProjectsPage() {
               <button
                 key={tech}
                 onClick={() => setFilter(tech)}
-                className={`rounded-full text-sm py-2 px-4 border ${filter === tech ? 'btn-primary' : 'btn-secondary'}`}
+                className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm ${filter === tech ? 'btn-primary' : 'btn-secondary'}`}
               >
                 {tech}
               </button>
